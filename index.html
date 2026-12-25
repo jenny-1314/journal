@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>关系手帐 · 多角色日历记录</title>
+<style>
+/* SECTION: base */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf6f1; --card:#ffffff; --ink:#3d3a4e; --sub:#8b8798;
+  --line:#eee6dd; --accent:#7c6cf0; --accent-soft:#efecfe;
+  --pink:#ec5f9b; --shadow:0 4px 18px rgba(90,70,140,.08);
+  --r:16px;
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:
+    radial-gradient(1200px 500px at 85% -10%, #efe9ff 0%, transparent 60%),
+    radial-gradient(900px 420px at -10% 110%, #ffeef5 0%, transparent 55%),
+    var(--bg);
+  color:var(--ink); line-height:1.6; min-height:100%;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:16px clamp(12px,3vw,24px) 48px}
+
+/* SECTION: header */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0 14px}
+.logo{display:flex;align-items:center;gap:10px;min-width:0}
+.logo .mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#8f7bff,#ec5f9b);
+  display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;flex:none;box-shadow:var(--shadow)}
+.logo h1{font-size:20px;font-weight:700;letter-spacing:.5px}
+.logo p{font-size:12px;color:var(--sub);line-height:1.3}
+.top .spacer{flex:1}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;
+  border-radius:12px;font-size:14px;font-weight:600;background:var(--card);border:1px solid var(--line);
+  color:var(--ink);box-shadow:0 1px 4px rgba(90,70,140,.05);transition:transform .12s,box-shadow .12s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#8f7bff,#7c6cf0);color:#fff;border:none}
+.btn.soft{background:var(--accent-soft);color:var(--accent);border:none}
+.btn.danger{background:#fdecec;color:#d64545;border:none}
+.btn.small{min-height:34px;padding:5px 11px;font-size:13px;border-radius:10px}
+
+/* SECTION: rolebar */
+.rolebar{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:4px 2px 12px;-webkit-overflow-scrolling:touch}
+.rolebar::-webkit-scrollbar{height:0}
+.role-tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;
+  border-radius:999px;background:var(--card);border:2px solid transparent;box-shadow:0 1px 5px rgba(90,70,140,.07);
+  font-size:14px;font-weight:600;color:var(--sub);transition:border-color .15s}
+.role-tab .avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.role-tab.active{color:var(--ink);border-color:var(--tab-color,#7c6cf0)}
+.role-tab .rel{font-size:11px;font-weight:500;color:var(--sub)}
+.role-add{flex:none;min-width:44px;min-height:44px;border-radius:999px;background:var(--accent-soft);
+  color:var(--accent);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+/* SECTION: layout */
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;min-width:0}
+
+/* SECTION: calendar */
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.cal-head .month{font-size:18px;font-weight:700;min-width:0}
+.cal-head .spacer{flex:1}
+.nav-btn{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);
+  font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;
+  font-size:12px;color:var(--sub);padding:4px 0 6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cell{position:relative;min-height:56px;border-radius:12px;background:#fbf9f6;border:2px solid transparent;
+  display:flex;flex-direction:column;align-items:center;padding:5px 2px 4px;gap:3px;transition:background .12s}
+@media (max-width:480px){.cell{min-height:50px;border-radius:10px}}
+.cell.other{background:transparent;color:#c9c4d4}
+.cell .d{font-size:14px;font-weight:600;line-height:1.2}
+.cell.today .d{background:var(--accent);color:#fff;border-radius:999px;min-width:24px;height:24px;
+  display:flex;align-items:center;justify-content:center;font-size:13px}
+.cell.selected{border-color:var(--accent);background:var(--accent-soft)}
+.cell .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.dot{width:6px;height:6px;border-radius:50%;flex:none}
+.cell .bday{font-size:11px;line-height:1}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend .dot{width:8px;height:8px}
+
+/* SECTION: profile */
+.profile{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.profile .head{display:flex;align-items:center;gap:12px;min-width:0}
+.profile .avatar-lg{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:26px;flex:none}
+.profile .who{min-width:0;flex:1}
+.profile .who .name{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile .who .rel{font-size:12px;color:var(--sub)}
+.profile .meta{font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:5px}
+.profile .meta b{color:var(--ink);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;
+  padding:3px 10px;border-radius:999px}
+.chip.gold{background:#fdf3dc;color:#b07d1e}
+.profile .note{font-size:13px;color:var(--ink);background:#fbf9f6;border-radius:10px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{flex:1;min-width:80px;background:#fbf9f6;border-radius:12px;padding:8px 10px;text-align:center}
+.stat .n{font-size:18px;font-weight:700;color:var(--accent)}
+.stat .t{font-size:11px;color:var(--sub)}
+
+/* SECTION: day panel */
+.day-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.day-head .title{font-size:16px;font-weight:700;min-width:0}
+.day-head .spacer{flex:1}
+.entry-list{display:flex;flex-direction:column;gap:10px}
+.entry{border:1px solid var(--line);border-left:4px solid var(--ec,#7c6cf0);border-radius:12px;
+  padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#fff;min-width:0}
+.entry .row1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff;background:var(--ec,#7c6cf0);flex:none}
+.entry .acts{margin-left:auto;display:flex;gap:4px}
+.icon-btn{min-width:34px;min-height:34px;border-radius:9px;font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+.icon-btn:active{background:var(--accent-soft)}
+.entry .text{font-size:14px;white-space:pre-wrap;word-break:break-word}
+.entry.done .text{text-decoration:line-through;color:var(--sub)}
+.todo-toggle{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--sub);cursor:pointer;user-select:none;min-height:30px}
+.todo-toggle input{width:18px;height:18px;accent-color:var(--accent)}
+.empty{padding:26px 10px;text-align:center;color:var(--sub);font-size:13px}
+.empty .big{font-size:30px;margin-bottom:6px}
+.foot-note{margin-top:18px;text-align:center;font-size:12px;color:var(--sub)}
+
+/* SECTION: modal */
+.mask{position:fixed;inset:0;background:rgba(45,38,70,.45);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+.mask.show{display:flex}
+@media (min-width:640px){.mask{align-items:center;padding:20px}}
+.modal{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;
+  padding:20px 18px 24px;min-width:0}
+@media (min-width:640px){.modal{border-radius:20px}}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:14px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-bottom:5px}
+.field input[type=text],.field input[type=date],.field select,.field textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbf9f6;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);background:#fff}
+.field textarea{resize:vertical;min-height:96px}
+.field .hint{font-size:11px;color:var(--sub);margin-top:4px}
+.type-chips{display:flex;gap:7px;flex-wrap:wrap}
+.type-chip{min-height:38px;padding:6px 13px;border-radius:999px;font-size:13px;font-weight:600;
+  border:2px solid var(--line);color:var(--sub);background:#fff;display:inline-flex;align-items:center;gap:5px}
+.type-chip.on{border-color:var(--tc,#7c6cf0);color:var(--tc,#7c6cf0);background:#fff}
+.emoji-picks,.color-picks{display:flex;gap:7px;flex-wrap:wrap}
+.emoji-pick{width:42px;height:42px;border-radius:12px;font-size:20px;border:2px solid var(--line);background:#fff;
+  display:flex;align-items:center;justify-content:center}
+.emoji-pick.on{border-color:var(--accent);background:var(--accent-soft)}
+.color-pick{width:34px;height:34px;border-radius:50%;border:3px solid transparent;flex:none}
+.color-pick.on{border-color:var(--ink)}
+.bday-row{display:flex;gap:8px;align-items:center}
+.bday-row select{flex:1;min-width:0}
+.modal-acts{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}
+.modal-acts .btn{flex:1;min-height:46px}
+.modal-acts .btn.flex-none{flex:none}
+.modal .desc{font-size:13px;color:var(--sub);margin-bottom:6px;white-space:pre-wrap}
+
+/* SECTION: avatar */
+.role-tab .avatar img,.profile .avatar-lg img,.emoji-pick img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.role-tab .avatar,.profile .avatar-lg,.emoji-pick{overflow:hidden}
+.emoji-pick.photo{padding:0}
+.avatar-upload-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.avatar-upload-row .btn{flex:1;min-height:40px}
+
+/* SECTION: background */
+#bgLayer{position:fixed;inset:0;z-index:-1;overflow:hidden}
+#bgLayer img{width:100%;height:100%;object-fit:cover;display:none}
+body.has-bg .card{background:rgba(255,255,255,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.has-bg .cell{background:rgba(251,249,246,.82)}
+body.has-bg .cell.other{background:transparent}
+body.has-bg .cell.selected{background:rgba(239,236,254,.92)}
+body.has-bg .role-tab{background:rgba(255,255,255,.92)}
+body.has-bg .logo h1,body.has-bg .logo p,body.has-bg .foot-note{text-shadow:0 1px 6px rgba(255,255,255,.85)}
+.bg-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
+.bg-preset{border:2.5px solid var(--line);border-radius:12px;height:64px;font-size:12px;font-weight:600;
+  color:var(--ink);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;
+  text-shadow:0 1px 3px rgba(255,255,255,.8)}
+.bg-preset.on{border-color:var(--accent)}
+.bg-upload-row{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
+.bg-upload-row .btn{flex:1;min-height:44px}
+
+/* SECTION: toast */
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);background:#3d3a4e;color:#fff;
+  font-size:13px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:99;
+  max-width:86vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<!-- SECTION: bg-layer -->
+<div id="bgLayer" aria-hidden="true"><img id="bgImg" alt=""></div>
+<div class="wrap">
+
+  <!-- SECTION: header -->
+  <header class="top">
+    <div class="logo">
+      <div class="mark">📖</div>
+      <div>
+        <h1>关系手帐</h1>
+        <p>每个重要的人，都值得单独一本</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="top-actions">
+      <button class="btn small" id="btnBg">🎨 背景</button>
+      <button class="btn small" id="btnExport">⬇ 导出备份</button>
+      <button class="btn small" id="btnImport">⬆ 导入备份</button>
+    </div>
+  </header>
+
+  <!-- SECTION: rolebar -->
+  <nav class="rolebar" id="roleBar" aria-label="角色切换"></nav>
+
+  <!-- SECTION: layout -->
+  <main class="layout">
+    <section class="card">
+      <div class="cal-head">
+        <button class="nav-btn" id="btnPrev" aria-label="上个月">‹</button>
+        <div class="month" id="monthLabel"></div>
+        <button class="nav-btn" id="btnNext" aria-label="下个月">›</button>
+        <div class="spacer"></div>
+        <button class="btn small soft" id="btnToday">回到今天</button>
+      </div>
+      <div class="weekdays">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <aside>
+      <!-- SECTION: profile -->
+      <div class="card profile" id="profileCard"></div>
+      <!-- SECTION: day panel -->
+      <div class="card">
+        <div class="day-head">
+          <div class="title" id="dayTitle"></div>
+          <div class="spacer"></div>
+          <button class="btn small primary" id="btnAddEntry">＋ 记一笔</button>
+        </div>
+        <div class="entry-list" id="entryList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <p class="foot-note">🔒 所有记录只保存在本设备浏览器中，不上传任何服务器。换设备请用「导出备份 → 导入备份」。</p>
+</div>
+
+<!-- SECTION: modal-role -->
+<div class="mask" id="roleMask">
+  <div class="modal">
+    <h3 id="roleModalTitle">新建角色</h3>
+    <div class="field"><label>称呼</label><input type="text" id="rName" maxlength="20" placeholder="比如：阿哲 / 小圆"></div>
+    <div class="field"><label>关系</label>
+      <select id="rRel">
+        <option>男友</option><option>女友</option><option>朋友</option><option>闺蜜</option>
+        <option>家人</option><option>同事</option><option>其他</option>
+      </select>
+    </div>
+    <div class="field"><label>头像（选表情，或上传照片）</label><div class="emoji-picks" id="rEmojis"></div>
+      <div class="avatar-upload-row">
+        <button class="btn small soft" id="rAvatarUpload">📷 上传头像照片</button>
+        <button class="btn small" id="rAvatarClear">用回表情</button>
+      </div>
+    </div>
+    <input type="file" id="rAvatarFile" accept="image/*" style="display:none">
+    <div class="field"><label>主题色</label><div class="color-picks" id="rColors"></div></div>
+    <div class="field"><label>生日（可不填，填了每年会在日历上标 🎂）</label>
+      <div class="bday-row">
+        <select id="rBMonth"></select>
+        <select id="rBDay"></select>
+      </div>
+    </div>
+    <div class="field"><label>爱好 / 喜好</label><input type="text" id="rHobbies" placeholder="用逗号隔开，比如：奶茶, 猫, 周杰伦">
+      <div class="hint">会显示成小标签，随时可以改</div>
+    </div>
+    <div class="field"><label>备注</label><textarea id="rNote" placeholder="忌口、鞋码、他说过的重要的话……"></textarea></div>
+    <div class="modal-acts">
+      <button class="btn danger flex-none" id="rDelete">删除角色</button>
+      <button class="btn" id="rCancel">取消</button>
+      <button class="btn primary" id="rSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: modal-entry -->
+<div class="mask" id="entryMask">
+  <div class="modal">
+    <h3 id="entryModalTitle">记一笔</h3>
+    <div class="field"><label>类型</label><div class="type-chips" id="eTypes"></div></div>
+    <div class="field"><label id="eDateLabel">日期</label><input type="date" id="eDate"></div>
+    <div class="field"><label>内容</label><textarea id="eText" placeholder="发生了什么？当时的心情？想记住的细节……"></textarea></div>
+    <div class="modal-acts">
+      <button class="btn" id="eCancel">取消</button>
+      <button class="btn primary" id="eSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: modal-confirm -->
+<div class="mask" id="confirmMask">
+  <div class="modal">
+    <h3 id="cTitle">确认</h3>
+    <p class="desc" id="cDesc"></p>
+    <div class="modal-acts">
+      <button class="btn" id="cCancel">取消</button>
+      <button class="btn danger" id="cOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: modal-import -->
+<div class="mask" id="importMask">
+  <div class="modal">
+    <h3>导入备份</h3>
+    <p class="desc" id="iDesc"></p>
+    <div class="modal-acts">
+      <button class="btn" id="iCancel">取消</button>
+      <button class="btn soft" id="iMerge">合并导入</button>
+      <button class="btn danger" id="iReplace">覆盖导入</button>
+    </div>
+    <p class="desc" style="margin-top:10px">合并：保留现有记录，把备份里的角色和记录并进来（推荐）。<br>覆盖：清空现有全部数据，完全换成备份内容。</p>
+  </div>
+</div>
+
+<!-- SECTION: modal-bg -->
+<div class="mask" id="bgMask">
+  <div class="modal">
+    <h3 id="bgModalTitle">设置背景</h3>
+    <p class="desc">背景跟随当前角色，每个人可以有自己的氛围，切换角色时自动换。</p>
+    <div class="field"><label>预设主题</label><div class="bg-presets" id="bgPresets"></div></div>
+    <div class="bg-upload-row">
+      <button class="btn soft" id="bgUpload">📷 用自己的照片</button>
+      <button class="btn" id="bgReset">恢复默认</button>
+    </div>
+    <p class="desc" style="margin-top:10px">照片只保存在本设备浏览器里，会自动压缩；建议选浅色、留白多的照片，日历文字更清楚。</p>
+    <div class="modal-acts"><button class="btn primary" id="bgClose">完成</button></div>
+  </div>
+</div>
+<input type="file" id="bgFile" accept="image/*" style="display:none">
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+
+<script>
+'use strict';
+/* SECTION: constants */
+const STORE_KEY = 'relation-journal-v1';
+const TYPES = [
+  {id:'todo',    name:'待办',   icon:'✅', color:'#f59e0b'},
+  {id:'diary',   name:'日记',   icon:'📝', color:'#8b5cf6'},
+  {id:'happy',   name:'开心事', icon:'😊', color:'#ec5f9b'},
+  {id:'fight',   name:'吵架',   icon:'💢', color:'#ef4444'},
+  {id:'birthday',name:'生日/纪念日', icon:'🎂', color:'#10b981'},
+  {id:'note',    name:'爱好/备注', icon:'💡', color:'#0ea5e9'}
+];
+const EMOJIS = ['💙','🌟','🌸','🐱','🐻','🦊','🍀','🌙','🎀','🐳','🔥','🍑'];
+const COLORS = ['#7c6cf0','#ec5f9b','#f59e0b','#10b981','#0ea5e9','#ef4444','#8b5cf6','#64748b'];
+const WEEK_NAMES = ['日','一','二','三','四','五','六'];
+const BG_PRESETS = [
+  {id:'default', name:'默认暖白', css:''},
+  {id:'sakura',  name:'樱粉',   css:'linear-gradient(160deg,#ffe3ee,#fff6f0 55%,#ffe9f5)'},
+  {id:'lavender',name:'薰衣草', css:'linear-gradient(160deg,#e6e0ff,#f8f4ff 55%,#ded4ff)'},
+  {id:'sky',     name:'晴空',   css:'linear-gradient(160deg,#d7ecff,#f4faff 55%,#cfe6ff)'},
+  {id:'mint',    name:'薄荷',   css:'linear-gradient(160deg,#d9f5e8,#f6fcf8 55%,#cdeede)'},
+  {id:'sunset',  name:'落日',   css:'linear-gradient(160deg,#ffd9c2,#fff3e8 55%,#ffc9d6)'},
+  {id:'cream',   name:'奶油',   css:'linear-gradient(160deg,#fdf0d5,#fffaf0 55%,#fbe4c8)'}
+];
+
+/* SECTION: state */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function dateKey(y,m,d){ return y + '-' + pad(m) + '-' + pad(d); }
+function todayKey(){ const t = new Date(); return dateKey(t.getFullYear(), t.getMonth()+1, t.getDate()); }
+
+function defaultState(){
+  const bf = {
+    id: uid(), name:'我家那位', rel:'男友', emoji:'💙', color:'#7c6cf0',
+    birthday:'', hobbies:['奶茶','打游戏'], note:'（示例资料，点「编辑资料」改成你自己的）',
+    entries:{}
+  };
+  bf.entries[todayKey()] = [
+    {id:uid(), type:'todo', text:'示例：周末一起去看电影，记得提前买票', done:false, ts:Date.now()},
+    {id:uid(), type:'happy', text:'示例：今天他主动洗了碗，开心，记下来！', done:false, ts:Date.now()}
+  ];
+  const fr = {
+    id: uid(), name:'好朋友', rel:'朋友', emoji:'🌟', color:'#ec5f9b',
+    birthday:'', hobbies:['逛街','拍照'], note:'（示例资料，可编辑或删除这个角色）',
+    entries:{}
+  };
+  return { roles:[bf,fr], activeId:bf.id };
+}
+
+let state;
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.roles) && parsed.roles.length){ state = parsed; return; }
+    }
+  }catch(e){ /* 数据损坏时回退默认 */ }
+  state = defaultState();
+  save();
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch(e){ toast('保存失败：浏览器存储空间不足或被禁用'); }
+}
+function activeRole(){
+  let r = state.roles.find(x => x.id === state.activeId);
+  if(!r){ r = state.roles[0]; state.activeId = r.id; }
+  return r;
+}
+
+/* SECTION: dom helpers */
+function el(tag, cls, text){
+  const n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(text !== undefined && text !== null) n.textContent = text;
+  return n;
+}
+function $(id){ return document.getElementById(id); }
+function fillAvatar(node, r){
+  node.textContent = '';
+  if(r.avatar){
+    const im = document.createElement('img');
+    im.alt = '';
+    im.src = r.avatar;
+    node.appendChild(im);
+  }else{
+    node.textContent = r.emoji;
+  }
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function openMask(id){ $(id).classList.add('show'); }
+function closeMask(id){ $(id).classList.remove('show'); }
+document.querySelectorAll('.mask').forEach(m => {
+  m.addEventListener('click', e => { if(e.target === m) m.classList.remove('show'); });
+});
+
+/* SECTION: view state */
+const now = new Date();
+let viewYear = now.getFullYear();
+let viewMonth = now.getMonth() + 1;   // 1-12
+let selectedKey = todayKey();
+
+/* SECTION: render-rolebar */
+function renderRoleBar(){
+  const bar = $('roleBar');
+  bar.textContent = '';
+  state.roles.forEach(r => {
+    const tab = el('button','role-tab' + (r.id === state.activeId ? ' active' : ''));
+    tab.style.setProperty('--tab-color', r.color);
+    const av = el('span','avatar');
+    fillAvatar(av, r);
+    av.style.background = r.color + '22';
+    const name = el('span', null, r.name);
+    const rel = el('span','rel', r.rel);
+    tab.append(av, name, rel);
+    tab.addEventListener('click', () => {
+      if(state.activeId !== r.id){
+        state.activeId = r.id; save(); renderAll();
+        toast('已切换到「' + r.name + '」的手帐');
+      }
+    });
+    bar.appendChild(tab);
+  });
+  const add = el('button','role-add','＋');
+  add.setAttribute('aria-label','新建角色');
+  add.addEventListener('click', () => openRoleModal(null));
+  bar.appendChild(add);
+}
+
+/* SECTION: render-calendar */
+function typeById(id){ return TYPES.find(t => t.id === id) || TYPES[5]; }
+
+function renderCalendar(){
+  $('monthLabel').textContent = viewYear + '年' + viewMonth + '月';
+  const grid = $('calGrid');
+  grid.textContent = '';
+  const role = activeRole();
+  const first = new Date(viewYear, viewMonth - 1, 1);
+  const startOffset = (first.getDay() + 6) % 7; // 周一开头
+  const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const prevDays = new Date(viewYear, viewMonth - 1, 0).getDate();
+  const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+  const tKey = todayKey();
+  const bday = role.birthday; // "MM-DD" 或 ''
+
+  for(let i = 0; i < totalCells; i++){
+    let y = viewYear, m = viewMonth, d, other = false;
+    if(i < startOffset){ d = prevDays - startOffset + 1 + i; m = viewMonth - 1; other = true; }
+    else if(i >= startOffset + daysInMonth){ d = i - startOffset - daysInMonth + 1; m = viewMonth + 1; other = true; }
+    else { d = i - startOffset + 1; }
+    const dt = new Date(y, m - 1, d);
+    const key = dateKey(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+
+    const cell = el('button','cell' + (other ? ' other' : '') + (key === tKey ? ' today' : '') + (key === selectedKey ? ' selected' : ''));
+    cell.appendChild(el('span','d', String(dt.getDate())));
+
+    if(bday && key.slice(5) === bday){
+      cell.appendChild(el('span','bday','🎂'));
+    }
+    const entries = role.entries[key] || [];
+    if(entries.length){
+      const dots = el('span','dots');
+      const seen = [];
+      entries.forEach(en => { if(!seen.includes(en.type)) seen.push(en.type); });
+      seen.slice(0,4).forEach(tid => {
+        const dot = el('span','dot');
+        dot.style.background = typeById(tid).color;
+        dots.appendChild(dot);
+      });
+      cell.appendChild(dots);
+    }
+    cell.setAttribute('aria-label', key + (entries.length ? '，' + entries.length + '条记录' : ''));
+    cell.addEventListener('click', () => {
+      selectedKey = key;
+      if(other){ viewYear = dt.getFullYear(); viewMonth = dt.getMonth() + 1; }
+      renderCalendar(); renderDayPanel();
+    });
+    grid.appendChild(cell);
+  }
+
+  const legend = $('legend');
+  legend.textContent = '';
+  TYPES.forEach(t => {
+    const item = el('span');
+    const dot = el('span','dot');
+    dot.style.background = t.color;
+    item.append(dot, document.createTextNode(t.name));
+    legend.appendChild(item);
+  });
+  const bd = el('span', null, '🎂 角色生日');
+  legend.appendChild(bd);
+}
+
+/* SECTION: render-profile */
+function birthdayCountdown(bday){
+  if(!bday) return null;
+  const parts = bday.split('-');
+  const m = parseInt(parts[0],10), d = parseInt(parts[1],10);
+  if(!m || !d) return null;
+  const t = new Date(); t.setHours(0,0,0,0);
+  let next = new Date(t.getFullYear(), m - 1, d);
+  if(next < t) next = new Date(t.getFullYear() + 1, m - 1, d);
+  return Math.round((next - t) / 86400000);
+}
+
+function renderProfile(){
+  const card = $('profileCard');
+  card.textContent = '';
+  const r = activeRole();
+
+  const head = el('div','head');
+  const av = el('div','avatar-lg');
+  fillAvatar(av, r);
+  av.style.background = r.color + '22';
+  const who = el('div','who');
+  who.appendChild(el('div','name', r.name));
+  who.appendChild(el('div','rel', r.rel + ' 的专属手帐'));
+  const edit = el('button','btn small soft','编辑资料');
+  edit.addEventListener('click', () => openRoleModal(r.id));
+  head.append(av, who, edit);
+  card.appendChild(head);
+
+  const meta = el('div','meta');
+  if(r.birthday){
+    const line = el('div');
+    const parts = r.birthday.split('-');
+    const days = birthdayCountdown(r.birthday);
+    const b = el('b', null, '🎂 生日：' + parseInt(parts[0],10) + '月' + parseInt(parts[1],10) + '日');
+    line.appendChild(b);
+    if(days === 0) line.appendChild(document.createTextNode('　就是今天！🎉'));
+    else if(days !== null) line.appendChild(document.createTextNode('　还有 ' + days + ' 天'));
+    meta.appendChild(line);
+  }
+  if(r.hobbies && r.hobbies.length){
+    const chips = el('div','chips');
+    r.hobbies.forEach(h => chips.appendChild(el('span','chip', h)));
+    meta.appendChild(chips);
+  }
+  if(meta.childNodes.length) card.appendChild(meta);
+  if(r.note){ card.appendChild(el('div','note', r.note)); }
+
+  let total = 0, todoOpen = 0, happy = 0;
+  Object.values(r.entries).forEach(list => list.forEach(en => {
+    total++;
+    if(en.type === 'todo' && !en.done) todoOpen++;
+    if(en.type === 'happy') happy++;
+  }));
+  const stats = el('div','stats');
+  [[total,'总记录'],[todoOpen,'未完成待办'],[happy,'开心事']].forEach(pair => {
+    const s = el('div','stat');
+    s.appendChild(el('div','n', String(pair[0])));
+    s.appendChild(el('div','t', pair[1]));
+    stats.appendChild(s);
+  });
+  card.appendChild(stats);
+}
+
+/* SECTION: render-day */
+function renderDayPanel(){
+  const parts = selectedKey.split('-');
+  const dt = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
+  const isToday = selectedKey === todayKey();
+  $('dayTitle').textContent = (dt.getMonth()+1) + '月' + dt.getDate() + '日 · 周' + WEEK_NAMES[dt.getDay()] + (isToday ? '（今天）' : '');
+
+  const list = $('entryList');
+  list.textContent = '';
+  const r = activeRole();
+  const entries = (r.entries[selectedKey] || []).slice().sort((a,b) => a.ts - b.ts);
+
+  if(!entries.length){
+    const empty = el('div','empty');
+    empty.appendChild(el('div','big','🕊️'));
+    empty.appendChild(el('div', null, '这一天还没有记录'));
+    empty.appendChild(el('div', null, '点右上角「＋ 记一笔」，记下待办、心情或你们的故事'));
+    list.appendChild(empty);
+    return;
+  }
+
+  entries.forEach(en => {
+    const t = typeById(en.type);
+    const item = el('div','entry' + (en.type === 'todo' && en.done ? ' done' : ''));
+    item.style.setProperty('--ec', t.color);
+
+    const row1 = el('div','row1');
+    row1.appendChild(el('span','badge', t.icon + ' ' + t.name));
+    const acts = el('div','acts');
+    const editBtn = el('button','icon-btn','✏️');
+    editBtn.setAttribute('aria-label','编辑');
+    editBtn.addEventListener('click', () => openEntryModal(en.id));
+    const delBtn = el('button','icon-btn','🗑');
+    delBtn.setAttribute('aria-label','删除');
+    delBtn.addEventListener('click', () => {
+      askConfirm('删除这条记录？', '「' + en.text.slice(0,40) + (en.text.length > 40 ? '…' : '') + '」删除后无法恢复。', () => {
+        const arr = r.entries[selectedKey] || [];
+        const idx = arr.findIndex(x => x.id === en.id);
+        if(idx > -1) arr.splice(idx,1);
+        if(!arr.length) delete r.entries[selectedKey];
+        save(); renderCalendar(); renderDayPanel(); renderProfile();
+        toast('已删除');
+      });
+    });
+    acts.append(editBtn, delBtn);
+    row1.appendChild(acts);
+    item.appendChild(row1);
+    item.appendChild(el('div','text', en.text));
+
+    if(en.type === 'todo'){
+      const lab = el('label','todo-toggle');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!en.done;
+      cb.addEventListener('change', () => {
+        en.done = cb.checked;
+        save(); renderDayPanel(); renderProfile();
+        toast(cb.checked ? '完成啦 ✓' : '已标记为未完成');
+      });
+      lab.append(cb, document.createTextNode(en.done ? '已完成' : '标记完成'));
+      item.appendChild(lab);
+    }
+    list.appendChild(item);
+  });
+}
+
+/* SECTION: background */
+function applyBackground(){
+  const r = activeRole();
+  const layer = $('bgLayer'), img = $('bgImg');
+  const bg = r.bg;
+  if(bg && bg.type === 'image' && bg.data){
+    layer.style.background = '#efe9f5';
+    img.src = bg.data;
+    img.style.display = 'block';
+    document.body.classList.add('has-bg');
+  }else if(bg && bg.type === 'preset' && bg.id !== 'default'){
+    const p = BG_PRESETS.find(x => x.id === bg.id);
+    img.style.display = 'none';
+    img.removeAttribute('src');
+    layer.style.background = p ? p.css : '';
+    document.body.classList.add('has-bg');
+  }else{
+    img.style.display = 'none';
+    img.removeAttribute('src');
+    layer.style.background = 'transparent';
+    document.body.classList.remove('has-bg');
+  }
+}
+
+function buildBgPresets(){
+  const box = $('bgPresets');
+  box.textContent = '';
+  const r = activeRole();
+  const curId = (r.bg && r.bg.type === 'preset') ? r.bg.id : (r.bg && r.bg.type === 'image' ? '' : 'default');
+  BG_PRESETS.forEach(p => {
+    const b = el('button','bg-preset' + (p.id === curId ? ' on' : ''), p.name);
+    b.style.background = p.css || 'linear-gradient(160deg,#faf6f1,#f3edff)';
+    b.addEventListener('click', () => {
+      r.bg = {type:'preset', id:p.id};
+      save(); applyBackground(); buildBgPresets();
+    });
+    box.appendChild(b);
+  });
+}
+
+$('btnBg').addEventListener('click', () => {
+  $('bgModalTitle').textContent = '设置背景 · ' + activeRole().name;
+  buildBgPresets();
+  openMask('bgMask');
+});
+$('bgClose').addEventListener('click', () => closeMask('bgMask'));
+$('bgReset').addEventListener('click', () => {
+  const r = activeRole();
+  delete r.bg;
+  save(); applyBackground(); buildBgPresets();
+  toast('已恢复默认背景');
+});
+$('bgUpload').addEventListener('click', () => $('bgFile').click());
+$('bgFile').addEventListener('change', () => {
+  const f = $('bgFile').files[0];
+  $('bgFile').value = '';
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ toast('请选择图片文件'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const pic = new Image();
+    pic.onload = () => {
+      // 压缩到最长边 1600，控制在 localStorage 可承受的大小
+      const maxSide = 1600;
+      const scale = Math.min(1, maxSide / Math.max(pic.width, pic.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(pic.width * scale));
+      canvas.height = Math.max(1, Math.round(pic.height * scale));
+      canvas.getContext('2d').drawImage(pic, 0, 0, canvas.width, canvas.height);
+      let data = canvas.toDataURL('image/jpeg', 0.82);
+      if(data.length > 3500000) data = canvas.toDataURL('image/jpeg', 0.6);
+      if(data.length > 4500000){ toast('这张照片太大了，换一张试试'); return; }
+      const r = activeRole();
+      r.bg = {type:'image', data};
+      save(); applyBackground(); buildBgPresets();
+      toast('背景已换成你的照片 ✓');
+    };
+    pic.onerror = () => toast('图片读取失败，换一张试试');
+    pic.src = reader.result;
+  };
+  reader.onerror = () => toast('文件读取失败，请重试');
+  reader.readAsDataURL(f);
+});
+
+function renderAll(){ renderRoleBar(); renderCalendar(); renderProfile(); renderDayPanel(); applyBackground(); }
+
+/* SECTION: role-modal */
+let editingRoleId = null;
+let pickedEmoji = EMOJIS[0];
+let pickedColor = COLORS[0];
+let pickedAvatar = null;   // 上传的头像 dataURL
+let useAvatar = false;     // 当前是否选用照片头像
+
+function buildRolePickers(){
+  const eb = $('rEmojis');
+  eb.textContent = '';
+  if(pickedAvatar){
+    const tile = el('button','emoji-pick photo' + (useAvatar ? ' on' : ''));
+    const im = document.createElement('img');
+    im.alt = '照片头像';
+    im.src = pickedAvatar;
+    tile.appendChild(im);
+    tile.addEventListener('click', () => { useAvatar = true; buildRolePickers(); });
+    eb.appendChild(tile);
+  }
+  EMOJIS.forEach(em => {
+    const b = el('button','emoji-pick' + (!useAvatar && em === pickedEmoji ? ' on' : ''), em);
+    b.addEventListener('click', () => { pickedEmoji = em; useAvatar = false; buildRolePickers(); });
+    eb.appendChild(b);
+  });
+  const cb = $('rColors');
+  cb.textContent = '';
+  COLORS.forEach(c => {
+    const b = el('button','color-pick' + (c === pickedColor ? ' on' : ''));
+    b.style.background = c;
+    b.setAttribute('aria-label','颜色 ' + c);
+    b.addEventListener('click', () => { pickedColor = c; buildRolePickers(); });
+    cb.appendChild(b);
+  });
+}
+function buildBirthdaySelects(){
+  const ms = $('rBMonth'), ds = $('rBDay');
+  ms.textContent = ''; ds.textContent = '';
+  const o0 = el('option', null, '不设置'); o0.value = ''; ms.appendChild(o0);
+  for(let m = 1; m <= 12; m++){ const o = el('option', null, m + '月'); o.value = String(m); ms.appendChild(o); }
+  for(let d = 1; d <= 31; d++){ const o = el('option', null, d + '日'); o.value = String(d); ds.appendChild(o); }
+}
+buildBirthdaySelects();
+
+function openRoleModal(roleId){
+  editingRoleId = roleId;
+  const r = roleId ? state.roles.find(x => x.id === roleId) : null;
+  $('roleModalTitle').textContent = r ? '编辑「' + r.name + '」的资料' : '新建角色';
+  $('rName').value = r ? r.name : '';
+  $('rRel').value = r ? r.rel : '朋友';
+  pickedEmoji = r ? r.emoji : EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  pickedColor = r ? r.color : COLORS[state.roles.length % COLORS.length];
+  pickedAvatar = r && r.avatar ? r.avatar : null;
+  useAvatar = !!pickedAvatar;
+  buildRolePickers();
+  if(r && r.birthday){
+    const p = r.birthday.split('-');
+    $('rBMonth').value = String(parseInt(p[0],10));
+    $('rBDay').value = String(parseInt(p[1],10));
+  }else{
+    $('rBMonth').value = ''; $('rBDay').value = '1';
+  }
+  $('rHobbies').value = r && r.hobbies ? r.hobbies.join(', ') : '';
+  $('rNote').value = r ? (r.note || '') : '';
+  $('rDelete').style.display = r ? '' : 'none';
+  openMask('roleMask');
+}
+
+$('rSave').addEventListener('click', () => {
+  const name = $('rName').value.trim();
+  if(!name){ toast('给这个角色起个称呼吧'); return; }
+  const bm = $('rBMonth').value, bd = $('rBDay').value;
+  let birthday = '';
+  if(bm){
+    const m = parseInt(bm,10), d = parseInt(bd,10);
+    const maxD = [31,29,31,30,31,30,31,31,30,31,30,31][m-1];
+    if(d > maxD){ toast(m + '月没有' + d + '日哦'); return; }
+    birthday = pad(m) + '-' + pad(d);
+  }
+  const hobbies = $('rHobbies').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean).slice(0,12);
+  const data = { name, rel:$('rRel').value, emoji:pickedEmoji, color:pickedColor, birthday, hobbies,
+    note:$('rNote').value.trim(), avatar:(useAvatar && pickedAvatar) ? pickedAvatar : '' };
+  if(editingRoleId){
+    const r = state.roles.find(x => x.id === editingRoleId);
+    Object.assign(r, data);
+    toast('资料已更新');
+  }else{
+    const r = Object.assign({ id:uid(), entries:{} }, data);
+    state.roles.push(r);
+    state.activeId = r.id;
+    toast('已创建「' + name + '」的专属手帐');
+  }
+  save(); closeMask('roleMask'); renderAll();
+});
+$('rCancel').addEventListener('click', () => closeMask('roleMask'));
+
+/* SECTION: avatar-upload */
+$('rAvatarUpload').addEventListener('click', () => $('rAvatarFile').click());
+$('rAvatarClear').addEventListener('click', () => {
+  useAvatar = false;
+  buildRolePickers();
+  toast('已切换回表情头像，保存后生效');
+});
+$('rAvatarFile').addEventListener('change', () => {
+  const f = $('rAvatarFile').files[0];
+  $('rAvatarFile').value = '';
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ toast('请选择图片文件'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const pic = new Image();
+    pic.onload = () => {
+      // 居中裁成正方形，缩到 200×200，体积很小
+      const side = Math.min(pic.width, pic.height);
+      const sx = (pic.width - side) / 2, sy = (pic.height - side) / 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = 200; canvas.height = 200;
+      canvas.getContext('2d').drawImage(pic, sx, sy, side, side, 0, 0, 200, 200);
+      pickedAvatar = canvas.toDataURL('image/jpeg', 0.85);
+      useAvatar = true;
+      buildRolePickers();
+      toast('头像已选好，点「保存」生效');
+    };
+    pic.onerror = () => toast('图片读取失败，换一张试试');
+    pic.src = reader.result;
+  };
+  reader.onerror = () => toast('文件读取失败，请重试');
+  reader.readAsDataURL(f);
+});
+$('rDelete').addEventListener('click', () => {
+  const r = state.roles.find(x => x.id === editingRoleId);
+  if(!r) return;
+  if(state.roles.length <= 1){ toast('至少保留一个角色'); return; }
+  let count = 0;
+  Object.values(r.entries).forEach(l => count += l.length);
+  askConfirm('删除角色「' + r.name + '」？', '这个角色的 ' + count + ' 条记录会一起删除，无法恢复。建议先导出备份。', () => {
+    state.roles = state.roles.filter(x => x.id !== r.id);
+    if(state.activeId === r.id) state.activeId = state.roles[0].id;
+    save(); closeMask('roleMask'); renderAll();
+    toast('已删除角色');
+  });
+});
+
+/* SECTION: entry-modal */
+let editingEntryId = null;
+let pickedType = 'diary';
+
+function buildTypeChips(){
+  const box = $('eTypes');
+  box.textContent = '';
+  TYPES.forEach(t => {
+    const b = el('button','type-chip' + (t.id === pickedType ? ' on' : ''), t.icon + ' ' + t.name);
+    b.style.setProperty('--tc', t.color);
+    b.addEventListener('click', () => { pickedType = t.id; buildTypeChips(); });
+    box.appendChild(b);
+  });
+}
+
+function openEntryModal(entryId){
+  editingEntryId = entryId || null;
+  const r = activeRole();
+  let en = null, key = selectedKey;
+  if(entryId){
+    for(const k in r.entries){
+      const found = r.entries[k].find(x => x.id === entryId);
+      if(found){ en = found; key = k; break; }
+    }
+  }
+  $('entryModalTitle').textContent = (en ? '编辑记录' : '记一笔') + ' · ' + r.name;
+  pickedType = en ? en.type : 'diary';
+  buildTypeChips();
+  $('eDate').value = key;
+  $('eText').value = en ? en.text : '';
+  openMask('entryMask');
+  setTimeout(() => $('eText').focus(), 80);
+}
+
+$('eSave').addEventListener('click', () => {
+  const text = $('eText').value.trim();
+  if(!text){ toast('写点内容再保存吧'); return; }
+  const key = $('eDate').value;
+  if(!key || !/^\d{4}-\d{2}-\d{2}$/.test(key)){ toast('请选择正确的日期'); return; }
+  const r = activeRole();
+  if(editingEntryId){
+    let oldKey = null, en = null;
+    for(const k in r.entries){
+      const found = r.entries[k].find(x => x.id === editingEntryId);
+      if(found){ oldKey = k; en = found; break; }
+    }
+    if(!en){ toast('记录不存在'); closeMask('entryMask'); return; }
+    en.type = pickedType; en.text = text;
+    if(oldKey !== key){
+      const arr = r.entries[oldKey];
+      arr.splice(arr.findIndex(x => x.id === en.id), 1);
+      if(!arr.length) delete r.entries[oldKey];
+      (r.entries[key] = r.entries[key] || []).push(en);
+    }
+    toast('已更新');
+  }else{
+    (r.entries[key] = r.entries[key] || []).push({ id:uid(), type:pickedType, text, done:false, ts:Date.now() });
+    toast('已记到 ' + key + ' 📌');
+  }
+  selectedKey = key;
+  const p = key.split('-');
+  viewYear = parseInt(p[0],10); viewMonth = parseInt(p[1],10);
+  save(); closeMask('entryMask'); renderAll();
+});
+$('eCancel').addEventListener('click', () => closeMask('entryMask'));
+$('btnAddEntry').addEventListener('click', () => openEntryModal(null));
+
+/* SECTION: confirm */
+let confirmCb = null;
+function askConfirm(title, desc, cb){
+  $('cTitle').textContent = title;
+  $('cDesc').textContent = desc;
+  confirmCb = cb;
+  openMask('confirmMask');
+}
+$('cOk').addEventListener('click', () => {
+  closeMask('confirmMask');
+  if(confirmCb){ const cb = confirmCb; confirmCb = null; cb(); }
+});
+$('cCancel').addEventListener('click', () => { confirmCb = null; closeMask('confirmMask'); });
+
+/* SECTION: calendar-nav */
+$('btnPrev').addEventListener('click', () => {
+  viewMonth--; if(viewMonth < 1){ viewMonth = 12; viewYear--; }
+  renderCalendar();
+});
+$('btnNext').addEventListener('click', () => {
+  viewMonth++; if(viewMonth > 12){ viewMonth = 1; viewYear++; }
+  renderCalendar();
+});
+$('btnToday').addEventListener('click', () => {
+  const t = new Date();
+  viewYear = t.getFullYear(); viewMonth = t.getMonth() + 1; selectedKey = todayKey();
+  renderCalendar(); renderDayPanel();
+});
+
+/* SECTION: export-import */
+$('btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  const t = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = '关系手帐备份-' + t.getFullYear() + pad(t.getMonth()+1) + pad(t.getDate()) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('备份已导出，发到另一台设备导入即可');
+});
+
+let pendingImport = null;
+$('btnImport').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', () => {
+  const f = $('fileInput').files[0];
+  $('fileInput').value = '';
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data || !Array.isArray(data.roles) || !data.roles.length) throw new Error('bad');
+      data.roles.forEach(r => {
+        if(!r.id || !r.name || typeof r.entries !== 'object' || r.entries === null) throw new Error('bad');
+      });
+      pendingImport = data;
+      let count = 0;
+      data.roles.forEach(r => Object.values(r.entries).forEach(l => count += (Array.isArray(l) ? l.length : 0)));
+      $('iDesc').textContent = '备份文件里有 ' + data.roles.length + ' 个角色、' + count + ' 条记录。选择导入方式：';
+      openMask('importMask');
+    }catch(e){
+      toast('这不是有效的关系手帐备份文件');
+    }
+  };
+  reader.onerror = () => toast('文件读取失败，请重试');
+  reader.readAsText(f);
+});
+$('iCancel').addEventListener('click', () => { pendingImport = null; closeMask('importMask'); });
+$('iMerge').addEventListener('click', () => {
+  if(!pendingImport) return;
+  pendingImport.roles.forEach(nr => {
+    const exist = state.roles.find(x => x.id === nr.id);
+    if(!exist){ state.roles.push(nr); return; }
+    exist.name = nr.name; exist.rel = nr.rel; exist.emoji = nr.emoji; exist.color = nr.color;
+    exist.birthday = nr.birthday || ''; exist.hobbies = nr.hobbies || []; exist.note = nr.note || '';
+    if(nr.bg) exist.bg = nr.bg;
+    if(nr.avatar) exist.avatar = nr.avatar;
+    for(const k in nr.entries){
+      const target = exist.entries[k] = exist.entries[k] || [];
+      (nr.entries[k] || []).forEach(en => {
+        if(!target.some(x => x.id === en.id)) target.push(en);
+      });
+    }
+  });
+  if(!state.roles.some(x => x.id === state.activeId)) state.activeId = state.roles[0].id;
+  save(); pendingImport = null; closeMask('importMask'); renderAll();
+  toast('合并导入完成 ✓');
+});
+$('iReplace').addEventListener('click', () => {
+  if(!pendingImport) return;
+  askConfirm('覆盖导入？', '现有全部角色和记录会被清空，换成备份文件的内容。此操作无法恢复。', () => {
+    state = pendingImport;
+    if(!state.roles.some(x => x.id === state.activeId)) state.activeId = state.roles[0].id;
+    pendingImport = null;
+    save(); closeMask('importMask'); renderAll();
+    toast('覆盖导入完成 ✓');
+  });
+});
+
+/* SECTION: init */
+load();
+renderAll();
+</script>
+</body>
+</html>
